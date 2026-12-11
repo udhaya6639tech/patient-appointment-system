@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% set public_layout = True %}
+{% block title %}{{ app_name }} — Smart Healthcare. Faster Appointments.{% endblock %}
+
+{% block public_content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold" style="background: rgba(37, 99, 235, 0.12); color: #2563EB;">
+          <span class="live-dot me-2"></span>Real-Time Hospital Queue &amp; Scheduling
+        </span>
+        <h1 class="display-4 fw-extrabold lh-sm mb-3">
+          Smart Healthcare. <span class="text-gradient">Faster Appointments.</span>
+        </h1>
+        <p class="lead text-muted mb-4">
+          Book specialist consultations in seconds, receive an instant digital queue token, and track your live waiting position from anywhere—eliminating crowded waiting rooms.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('book_appointment') if current_role == 'patient' else url_for('login', role='patient', next='/book-appointment') }}" class="btn btn-gradient btn-lg px-4">
+            <i data-lucide="calendar-plus" style="width:18px;height:18px;" class="me-2"></i>Book Appointment
+          </a>
+          <a href="{{ url_for('login', role='patient') }}" class="btn btn-outline-primary btn-lg btn-rounded px-4">
+            Patient Login
+          </a>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <a href="{{ url_for('login', role='doctor') }}" class="btn btn-light btn-sm btn-rounded border px-3">
+            <i data-lucide="stethoscope" style="width:15px;height:15px;" class="me-1 text-primary"></i> Doctor Login
+          </a>
+          <a href="{{ url_for('login', role='admin') }}" class="btn btn-light btn-sm btn-rounded border px-3">
+            <i data-lucide="shield" style="width:15px;height:15px;" class="me-1 text-purple"></i> Admin Login
+          </a>
+          <a href="{{ url_for('doctors_list') }}" class="btn btn-light btn-sm btn-rounded border px-3">
+            <i data-lucide="search" style="width:15px;height:15px;" class="me-1 text-success"></i> Browse Doctors
+          </a>
+        </div>
+
+        <!-- Live DB Stats Strip -->
+        <div class="row g-3 pt-2">
+          <div class="col-4">
+            <div class="saas-card p-3 text-center">
+              <div class="fs-4 fw-bold text-primary">{{ stats.doctors }}+</div>
+              <div class="small text-muted">Specialists</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="saas-card p-3 text-center">
+              <div class="fs-4 fw-bold text-success">{{ stats.departments }}</div>
+              <div class="small text-muted">Departments</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="saas-card p-3 text-center">
+              <div class="fs-4 fw-bold" style="color:#7C3AED;">{{ stats.appointments }}+</div>
+              <div class="small text-muted">Appointments</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Healthcare SVG Illustration -->
+      <div class="col-lg-6">
+        <div class="saas-card p-4 p-md-5 position-relative overflow-hidden">
+          <svg viewBox="0 0 520 380" class="w-100 h-auto" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563EB" />
+                <stop offset="100%" stop-color="#7C3AED" />
+              </linearGradient>
+              <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#06B6D4" />
+                <stop offset="100%" stop-color="#10B981" />
+              </linearGradient>
+            </defs>
+            <rect x="20" y="20" width="480" height="340" rx="28" fill="#F5F7FF" />
+            <circle cx="440" cy="80" r="65" fill="#7C3AED" opacity="0.1" />
+            <circle cx="90" cy="300" r="55" fill="#06B6D4" opacity="0.14" />
+            <!-- Dashboard Card -->
+            <rect x="55" y="55" width="260" height="175" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2" />
+            <rect x="75" y="75" width="90" height="14" rx="7" fill="url(#g1)" />
+            <rect x="75" y="102" width="180" height="10" rx="5" fill="#CBD5E1" />
+            <rect x="75" y="122" width="140" height="10" rx="5" fill="#E2E8F0" />
+            <rect x="75" y="155" width="100" height="48" rx="12" fill="#EFF6FF" />
+            <text x="92" y="185" font-family="sans-serif" font-size="16" font-weight="bold" fill="#2563EB">D01-003</text>
+            <rect x="190" y="155" width="105" height="48" rx="12" fill="#ECFDF5" />
+            <text x="205" y="185" font-family="sans-serif" font-size="14" font-weight="bold" fill="#10B981">~15 min</text>
+            <!-- Floating Token Card -->
+            <rect x="265" y="155" width="205" height="150" rx="20" fill="url(#g1)" />
+            <text x="290" y="192" font-family="sans-serif" font-size="13" fill="#E0E7FF">NOW SERVING</text>
+            <text x="290" y="232" font-family="sans-serif" font-size="32" font-weight="bold" fill="#FFFFFF">D01-002</text>
+            <rect x="290" y="255" width="150" height="28" rx="14" fill="rgba(255,255,255,0.22)" />
+            <text x="312" y="274" font-family="sans-serif" font-size="12" font-weight="bold" fill="#FFFFFF">Live Queue Active</text>
+            <!-- Medical Cross Badge -->
+            <circle cx="135" cy="285" r="36" fill="url(#g2)" />
+            <rect x="128" y="266" width="14" height="38" rx="4" fill="#FFFFFF" />
+            <rect x="116" y="278" width="38" height="14" rx="4" fill="#FFFFFF" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="badge rounded-pill px-3 py-2 mb-2" style="background: rgba(124, 58, 237, 0.12); color: #7C3AED;">Platform Features</span>
+      <h2 class="fw-bold">Everything Needed for Modern Outpatient Care</h2>
+      <p class="text-muted">Designed for patients, doctors, and hospital administrators.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="saas-card saas-card-hover p-4 h-100">
+          <div class="stat-icon bg-grad-primary text-white mb-3" style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;">
+            <i data-lucide="calendar-check"></i>
+          </div>
+          <h5 class="fw-bold">Smart Slot Booking</h5>
+          <p class="text-muted small mb-0">Real-time availability verification with automatic double-booking prevention.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="saas-card saas-card-hover p-4 h-100">
+          <div class="stat-icon bg-grad-cyan text-white mb-3" style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;">
+            <i data-lucide="ticket"></i>
+          </div>
+          <h5 class="fw-bold">Instant Queue Tokens</h5>
+          <p class="text-muted small mb-0">Unique doctor-date tokens with live position and estimated wait time calculation.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="saas-card saas-card-hover p-4 h-100">
+          <div class="stat-icon bg-grad-teal text-white mb-3" style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;">
+            <i data-lucide="bell-ring"></i>
+          </div>
+          <h5 class="fw-bold">Instant Notifications</h5>
+          <p class="text-muted small mb-0">Automatic alerts when your token is generated, called, or consultation finishes.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="saas-card saas-card-hover p-4 h-100">
+          <div class="stat-icon bg-grad-pink text-white mb-3" style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;">
+            <i data-lucide="bar-chart-2"></i>
+          </div>
+          <h5 class="fw-bold">Live Analytics</h5>
+          <p class="text-muted small mb-0">Interactive Chart.js reports on daily, weekly, monthly, and department traffic.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works" class="py-5">
+  <div class="container">
+    <div class="saas-card p-4 p-md-5">
+      <div class="text-center mb-5">
+        <span class="badge rounded-pill px-3 py-2 mb-2" style="background: rgba(6, 182, 212, 0.12); color: #0891B2;">How It Works</span>
+        <h2 class="fw-bold">4 Simple Steps to Your Consultation</h2>
+      </div>
+      <div class="row g-4 text-center">
+        <div class="col-md-3">
+          <div class="mx-auto mb-3 rounded-circle bg-grad-primary text-white d-flex align-items-center justify-content-center fw-bold fs-5" style="width:52px;height:52px;">1</div>
+          <h6 class="fw-bold">Choose Department &amp; Doctor</h6>
+          <p class="text-muted small">Browse specialists by department, experience, and consultation fees.</p>
+        </div>
+        <div class="col-md-3">
+          <div class="mx-auto mb-3 rounded-circle bg-grad-cyan text-white d-flex align-items-center justify-content-center fw-bold fs-5" style="width:52px;height:52px;">2</div>
+          <h6 class="fw-bold">Pick Date &amp; Time Slot</h6>
+          <p class="text-muted small">Select an open slot verified against your doctor's live schedule.</p>
+        </div>
+        <div class="col-md-3">
+          <div class="mx-auto mb-3 rounded-circle bg-grad-teal text-white d-flex align-items-center justify-content-center fw-bold fs-5" style="width:52px;height:52px;">3</div>
+          <h6 class="fw-bold">Get Queue Token</h6>
+          <p class="text-muted small">Receive your unique token ID and real-time estimated waiting time.</p>
+        </div>
+        <div class="col-md-3">
+          <div class="mx-auto mb-3 rounded-circle bg-grad-pink text-white d-flex align-items-center justify-content-center fw-bold fs-5" style="width:52px;height:52px;">4</div>
+          <h6 class="fw-bold">Track &amp; Consult</h6>
+          <p class="text-muted small">Arrive just in time when the doctor calls your token.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Benefits & Featured Doctors -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h3 class="fw-bold mb-1">Our Featured Specialists</h3>
+        <p class="text-muted mb-0">Experienced doctors across {{ stats.departments }} clinical departments.</p>
+      </div>
+      <a href="{{ url_for('doctors_list') }}" class="btn btn-outline-primary btn-rounded">View All Doctors</a>
+    </div>
+    <div class="row g-4">
+      {% for doc in doctors[:3] %}
+      <div class="col-md-4">
+        <div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold fs-4"
+                 style="width:56px;height:56px;background:{{ doc.avatar_color }};">
+              {{ doc.full_name.split()[-1][0] }}
+            </div>
+            <div>
+              <h6 class="fw-bold mb-0">{{ doc.full_name }}</h6>
+              <small class="text-muted">{{ doc.specialization }}</small>
+            </div>
+          </div>
+          <div class="mb-3">
+            <span class="badge rounded-pill px-3 py-1" style="background: {{ doc.department_color }}20; color: {{ doc.department_color }};">
+              {{ doc.department_name }}
+            </span>
+            <span class="badge rounded-pill text-bg-light ms-1">{{ doc.experience_years }} yrs exp</span>
+          </div>
+          <p class="text-muted small flex-grow-1">{{ doc.bio }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+            <span class="fw-bold text-primary">₹{{ "%.0f"|format(doc.consultation_fee) }}</span>
+            <a href="{{ url_for('doctor_details', doctor_id=doc.id) }}" class="btn btn-sm btn-gradient">View Profile</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

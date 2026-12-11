@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Appointment Confirmed — {{ app_name }}{% endblock %}
+{% block page_heading %}Appointment Confirmation{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="saas-card p-4 p-md-5 text-center">
+      <div class="mx-auto mb-3 rounded-circle bg-grad-teal text-white d-flex align-items-center justify-content-center" style="width:68px;height:68px;">
+        <i data-lucide="check" style="width:34px;height:34px;"></i>
+      </div>
+      <h3 class="fw-bold mb-1">Appointment Confirmed!</h3>
+      <p class="text-muted small mb-4">Booking Reference: <strong>{{ appt.appointment_code }}</strong></p>
+
+      <div class="token-display-box mb-4">
+        <div class="small text-uppercase opacity-75">Your Queue Token Number</div>
+        <div class="display-4 fw-extrabold my-1">{{ appt.token_display }}</div>
+        <span class="badge rounded-pill bg-white text-primary px-3 py-1">Status: {{ appt.queue_status or appt.status }}</span>
+      </div>
+
+      <div class="row g-3 text-start p-3 rounded-4 border mb-4">
+        <div class="col-sm-6">
+          <small class="text-muted">Patient</small>
+          <div class="fw-semibold">{{ appt.patient_name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Doctor</small>
+          <div class="fw-semibold">{{ appt.doctor_name }}</div>
+          <small class="text-muted">{{ appt.department_name }}</small>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Date &amp; Time Slot</small>
+          <div class="fw-semibold">{{ appt.appointment_date }} at {{ appt.time_slot }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Consultation Fee</small>
+          <div class="fw-semibold text-primary">₹{{ "%.0f"|format(appt.consultation_fee) }}</div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a href="{{ url_for('queue_view', doctor_id=appt.doctor_id, date=appt.appointment_date) }}" class="btn btn-gradient">
+          Track Live Queue
+        </a>
+        <a href="{{ url_for('appointments_list') }}" class="btn btn-outline-primary btn-rounded">
+          View All Appointments
+        </a>
+        <button onclick="window.print()" class="btn btn-light border btn-rounded">Print Ticket</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

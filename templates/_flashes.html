@@ -1,0 +1,13 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show auto-dismiss rounded-4 shadow-sm border-0 mb-3" role="alert">
+        <div class="d-flex align-items-center gap-2">
+          <i data-lucide="info" style="width:18px;height:18px;"></i>
+          <span>{{ message }}</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}

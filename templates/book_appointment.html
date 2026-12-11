@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment — {{ app_name }}{% endblock %}
+{% block page_heading %}Book Appointment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="saas-card p-4 p-md-5">
+      <div class="mb-4">
+        <h4 class="fw-bold mb-1">Schedule Your Consultation</h4>
+        <p class="text-muted small mb-0">Select department, doctor, date, and an open time slot to receive your instant queue token.</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('book_appointment') }}" id="bookingForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="time_slot" id="selectedTimeSlot" required />
+
+        <div class="row g-3 mb-4">
+          <!-- Step 1: Department -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">1. Select Department</label>
+            <select id="deptSelect" class="form-select rounded-3">
+              <option value="">All Departments</option>
+              {% for dept in departments %}
+                <option value="{{ dept.id }}">{{ dept.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Step 2: Doctor -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">2. Select Doctor *</label>
+            <select name="doctor_id" id="doctorSelect" class="form-select rounded-3" required>
+              <option value="">-- Choose a Doctor --</option>
+              {% for doc in doctors %}
+                <option value="{{ doc.id }}" data-dept="{{ doc.department_id }}" {% if preselected_doctor_id|string == doc.id|string %}selected{% endif %}>
+                  {{ doc.full_name }} ({{ doc.department_name }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Step 3: Date -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">3. Appointment Date *</label>
+            <input type="date" name="appointment_date" id="dateInput" min="{{ today_iso }}" value="{{ today_iso }}" class="form-control rounded-3" required />
+          </div>
+
+          <!-- Reason -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Consultation Reason</label>
+            <input type="text" name="reason" class="form-control rounded-3" placeholder="e.g. Routine checkup, fever, follow-up" />
+          </div>
+        </div>
+
+        <!-- Step 4: Available Slots -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold small d-block">4. Select Available Time Slot *</label>
+          <div id="slotsContainer" class="d-flex flex-wrap gap-2 p-3 rounded-4 border bg-light bg-opacity-50">
+            <span class="text-muted small">Select a doctor and date to load available slots.</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-gradient btn-lg w-100" id="confirmBtn" disabled>
+          Confirm Appointment &amp; Generate Queue Token
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const deptSelect = document.getElementById("deptSelect");
+  const doctorSelect = document.getElementById("doctorSelect");
+  const dateInput = document.getElementById("dateInput");
+  const slotsContainer = document.getElementById("slotsContainer");
+  const selectedSlotInput = document.getElementById("selectedTimeSlot");
+  const confirmBtn = document.getElementById("confirmBtn");
+
+  deptSelect.addEventListener("change", () => {
+    const deptId = deptSelect.value;
+    Array.from(doctorSelect.options).forEach((opt) => {
+      if (!opt.value) return;
+      opt.hidden = deptId && opt.dataset.dept !== deptId;
+    });
+    if (doctorSelect.selectedOptions[0] && doctorSelect.selectedOptions[0].hidden) {
+      doctorSelect.value = "";
+      slotsContainer.innerHTML = '<span class="text-muted small">Select a doctor and date to load available slots.</span>';
+      confirmBtn.disabled = true;
+    }
+  });
+
+  async function loadSlots() {
+    const docId = doctorSelect.value;
+    const dateVal = dateInput.value;
+    selectedSlotInput.value = "";
+    confirmBtn.disabled = true;
+
+    if (!docId || !dateVal) {
+      slotsContainer.innerHTML = '<span class="text-muted small">Select a doctor and date to load available slots.</span>';
+      return;
+    }
+
+    slotsContainer.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div><span class="small">Loading available slots...</span>';
+    try {
+      const res = await fetch(`/api/slots?doctor_id=${docId}&date=${dateVal}`);
+      const data = await res.json();
+      if (data.error) {
+        slotsContainer.innerHTML = `<span class="text-danger small fw-semibold">${data.error}</span>`;
+        return;
+      }
+      if (!data.slots || data.slots.length === 0) {
+        slotsContainer.innerHTML = '<span class="text-muted small">No slots configured for this day.</span>';
+        return;
+      }
+      slotsContainer.innerHTML = "";
+      data.slots.forEach((slot) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "slot-pill";
+        btn.textContent = slot.display;
+        btn.disabled = !slot.available;
+        if (!slot.available) {
+          btn.title = slot.booked ? "Already booked" : "Past time";
+        }
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".slot-pill").forEach((p) => p.classList.remove("selected"));
+          btn.classList.add("selected");
+          selectedSlotInput.value = slot.time;
+          confirmBtn.disabled = false;
+        });
+        slotsContainer.appendChild(btn);
+      });
+    } catch (err) {
+      slotsContainer.innerHTML = '<span class="text-danger small">Failed to load slots. Please try again.</span>';
+    }
+  }
+
+  doctorSelect.addEventListener("change", loadSlots);
+  dateInput.addEventListener("change", loadSlots);
+  if (doctorSelect.value) loadSlots();
+</script>
+{% endblock %}

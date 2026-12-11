@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Notifications — {{ app_name }}{% endblock %}
+{% block page_heading %}Notification Center{% endblock %}
+
+{% block content %}
+<div class="saas-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0">All Notifications</h5>
+    {% if notifications %}
+    <form method="POST" action="{{ url_for('mark_notifications_read_route') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-sm btn-outline-primary btn-rounded">Mark All Read</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if notifications %}
+  <div class="list-group list-group-flush">
+    {% for n in notifications %}
+    <div class="list-group-item bg-transparent px-0 py-3 border-bottom d-flex justify-content-between align-items-start gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          {% if not n.is_read %}
+            <span class="badge rounded-pill bg-primary">New</span>
+          {% endif %}
+          <strong class="{% if not n.is_read %}text-primary{% endif %}">{{ n.title }}</strong>
+        </div>
+        <p class="mb-1 small text-muted">{{ n.message }}</p>
+        <small class="text-muted" style="font-size:0.75rem;">{{ n.created_at }}</small>
+      </div>
+      {% if not n.is_read %}
+      <form method="POST" action="{{ url_for('mark_notifications_read_route') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="notif_id" value="{{ n.id }}" />
+        <button type="submit" class="btn btn-sm btn-light border">Mark Read</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i data-lucide="bell-off" style="width:42px;height:42px;" class="mb-2 opacity-50"></i>
+    <h6>You're all caught up!</h6>
+    <p class="small mb-0">Appointment confirmations, queue calls, and reminders will appear here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

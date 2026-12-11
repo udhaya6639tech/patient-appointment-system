@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Appointments — {{ app_name }}{% endblock %}
+{% block page_heading %}Appointments{% endblock %}
+
+{% block content %}
+<div class="saas-card p-4 mb-4">
+  <form method="GET" action="{{ url_for('appointments_list') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Filter by Status</label>
+      <select name="status" class="form-select rounded-3">
+        <option value="">All Statuses</option>
+        {% for st in ['BOOKED', 'IN CONSULTATION', 'COMPLETED', 'CANCELLED', 'SKIPPED'] %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Filter by Date</label>
+      <input type="date" name="date" value="{{ date_filter }}" class="form-control rounded-3" />
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-gradient flex-grow-1">Apply Filter</button>
+      <a href="{{ url_for('appointments_list') }}" class="btn btn-outline-secondary btn-rounded">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="saas-card p-4">
+  {% if appointments %}
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Ref Code</th>
+          {% if current_role != 'patient' %}<th>Patient</th>{% endif %}
+          {% if current_role != 'doctor' %}<th>Doctor</th>{% endif %}
+          <th>Date &amp; Slot</th>
+          <th>Token</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td class="fw-semibold">{{ a.appointment_code }}</td>
+          {% if current_role != 'patient' %}
+          <td>
+            <div class="fw-semibold">{{ a.patient_name }}</div>
+            <small class="text-muted">{{ a.patient_phone }}</small>
+          </td>
+          {% endif %}
+          {% if current_role != 'doctor' %}
+          <td>
+            <div class="fw-semibold">{{ a.doctor_name }}</div>
+            <small class="text-muted">{{ a.department_name }}</small>
+          </td>
+          {% endif %}
+          <td>{{ a.appointment_date }} <span class="badge text-bg-light">{{ a.time_slot }}</span></td>
+          <td><span class="badge bg-primary bg-opacity-10 text-primary fw-bold">{{ a.token_display or '-' }}</span></td>
+          <td><span class="badge-status status-{{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+          <td>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('appointment_confirmation', appointment_id=a.id) }}" class="btn btn-sm btn-light border">Ticket</a>
+              {% if a.status == 'BOOKED' %}
+              <form method="POST" action="{{ url_for('cancel_appointment_route', appointment_id=a.id) }}" onsubmit="return confirm('Cancel this appointment?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i data-lucide="calendar-x" style="width:42px;height:42px;" class="mb-2 opacity-50"></i>
+    <h6>No appointments found</h6>
+    {% if current_role == 'patient' %}
+    <a href="{{ url_for('book_appointment') }}" class="btn btn-sm btn-gradient mt-2">Book an Appointment</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Live Queue — {{ app_name }}{% endblock %}
+{% block page_heading %}Live Queue Board{% endblock %}
+
+{% block content %}
+<!-- Filter Bar (for Patient & Admin) -->
+{% if current_role != 'doctor' %}
+<div class="saas-card p-4 mb-4">
+  <form method="GET" action="{{ url_for('queue_view') }}" class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Select Doctor Queue</label>
+      <select name="doctor_id" id="queueDoctorSelect" class="form-select rounded-3">
+        {% for doc in doctors %}
+          <option value="{{ doc.id }}" {% if selected_doctor_id == doc.id %}selected{% endif %}>
+            {{ doc.full_name }} ({{ doc.department_name }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Queue Date</label>
+      <input type="date" name="date" id="queueDateInput" value="{{ selected_date }}" class="form-control rounded-3" />
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-gradient w-100">Load Queue</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if patient_queue %}
+<div class="saas-card p-4 mb-4 bg-grad-primary text-white border-0">
+  <div class="row align-items-center g-3">
+    <div class="col-md-4">
+      <div class="small text-uppercase opacity-75">Your Active Token</div>
+      <div class="display-5 fw-extrabold">{{ patient_queue.token_display }}</div>
+      <span class="badge bg-white text-primary">{{ patient_queue.status }}</span>
+    </div>
+    <div class="col-md-4">
+      <div class="small opacity-75">Doctor</div>
+      <div class="fw-bold fs-5">{{ patient_queue.doctor_name }}</div>
+      <div class="small opacity-75">{{ patient_queue.department_name }} &bull; {{ patient_queue.time_slot }}</div>
+    </div>
+    <div class="col-md-4 text-md-end">
+      <div class="small opacity-75">Queue Position / Est. Wait</div>
+      <div class="fs-3 fw-bold">
+        {% if patient_queue.queue_position == 0 %}Now Serving!{% else %}#{{ patient_queue.queue_position }} &bull; ~{{ patient_queue.estimated_wait_minutes }}m{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if queue_summary %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="saas-card p-4 text-center">
+      <div class="small text-muted text-uppercase fw-bold">Currently Serving</div>
+      <div class="fs-1 fw-extrabold text-primary my-1" id="liveServingToken">
+        {{ queue_summary.current_serving.token_display if queue_summary.current_serving else '—' }}
+      </div>
+      <small class="text-muted" id="liveServingName">
+        {% if queue_summary.current_serving %}
+          {% if current_role == 'patient' and queue_summary.current_serving.patient_id != current_user.id %}
+            In Consultation
+          {% else %}
+            {{ queue_summary.current_serving.patient_name }}
+          {% endif %}
+        {% else %}
+          Waiting to start
+        {% endif %}
+      </small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="saas-card p-4 text-center">
+      <div class="small text-muted text-uppercase fw-bold">Next Waiting Token</div>
+      <div class="fs-1 fw-extrabold my-1" style="color:#7C3AED;" id="liveNextToken">
+        {{ queue_summary.next_waiting.token_display if queue_summary.next_waiting else '—' }}
+      </div>
+      <small class="text-muted">Queue Date: {{ queue_summary.queue_date }}</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="saas-card p-4 text-center">
+      <div class="small text-muted text-uppercase fw-bold">Total Waiting</div>
+      <div class="fs-1 fw-extrabold text-warning my-1" id="liveTotalWaiting">{{ queue_summary.total_waiting }}</div>
+      <small class="text-muted"><span class="live-dot me-1"></span>Auto-refreshes every 5s</small>
+    </div>
+  </div>
+</div>
+
+<div class="saas-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">{{ queue_summary.doctor_name }} — Token Queue ({{ queue_summary.queue_date }})</h6>
+    <span class="badge rounded-pill text-bg-light">Avg {{ queue_summary.avg_consultation_minutes }} mins/visit</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Token</th>
+          <th>Patient</th>
+          <th>Time Slot</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="liveQueueTableBody">
+        {% for entry in queue_summary.entries %}
+        <tr>
+          <td><span class="badge bg-primary bg-opacity-10 text-primary fw-bold fs-6">{{ entry.token_display }}</span></td>
+          <td class="fw-semibold">
+            {% if current_role == 'patient' and entry.patient_id != current_user.id %}
+              Patient #{{ entry.token_number }}
+            {% else %}
+              {{ entry.patient_name }}
+            {% endif %}
+          </td>
+          <td>{{ entry.time_slot }}</td>
+          <td><span class="badge-status status-{{ entry.status|lower|replace(' ', '-') }}">{{ entry.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">No tokens in this queue for the selected date.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const docId = "{{ selected_doctor_id or '' }}";
+  const qDate = "{{ selected_date }}";
+  const currentRole = "{{ current_role }}";
+  const currentUid = {{ current_user.id }};
+
+  async function refreshQueue() {
+    if (!docId) return;
+    try {
+      const res = await fetch(`/api/queue/status?doctor_id=${docId}&date=${qDate}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const s = data.summary;
+      if (!s) return;
+
+      document.getElementById("liveServingToken").textContent = s.current_serving ? s.current_serving.token_display : "—";
+      document.getElementById("liveServingName").textContent = s.current_serving ? (currentRole === "patient" && s.current_serving.patient_id !== currentUid ? "In Consultation" : s.current_serving.patient_name) : "Waiting to start";
+      document.getElementById("liveNextToken").textContent = s.next_waiting ? s.next_waiting.token_display : "—";
+      document.getElementById("liveTotalWaiting").textContent = s.total_waiting;
+
+      const tbody = document.getElementById("liveQueueTableBody");
+      if (s.entries.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No tokens in this queue for the selected date.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = s.entries.map((e) => {
+        const displayName = (currentRole === "patient" && e.patient_id !== currentUid) ? `Patient #${e.token_number}` : e.patient_name;
+        const statusClass = "status-" + e.status.toLowerCase().replace(/ /g, "-");
+        return `
+          <tr>
+            <td><span class="badge bg-primary bg-opacity-10 text-primary fw-bold fs-6">${e.token_display}</span></td>
+            <td class="fw-semibold">${displayName}</td>
+            <td>${e.time_slot}</td>
+            <td><span class="badge-status ${statusClass}">${e.status}</span></td>
+          </tr>
+        `;
+      }).join("");
+    } catch (err) {
+      // silent retry next interval
+    }
+  }
+
+  setInterval(refreshQueue, 5000);
+</script>
+{% endblock %}

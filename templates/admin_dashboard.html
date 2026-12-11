@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — {{ app_name }}{% endblock %}
+{% block page_heading %}Hospital Administration{% endblock %}
+
+{% block content %}
+<!-- Top Stats Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card bg-grad-primary">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="small opacity-75">Total Patients</div>
+          <div class="fs-2 fw-bold">{{ stats.total_patients }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="users"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card bg-grad-cyan">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="small opacity-75">Active Doctors</div>
+          <div class="fs-2 fw-bold">{{ stats.total_doctors }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="stethoscope"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card bg-grad-teal">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="small opacity-75">Total Appointments</div>
+          <div class="fs-2 fw-bold">{{ stats.total_appointments }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="calendar-check"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card bg-grad-orange">
+      <div class="d-flex justify-content-between">
+        <div>
+          <div class="small opacity-75">Today's Appointments</div>
+          <div class="fs-2 fw-bold">{{ stats.today_appointments }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="clock"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="saas-card p-3 d-flex justify-content-between align-items-center">
+      <div><small class="text-muted">Waiting Patients (Today)</small><div class="fs-4 fw-bold text-warning">{{ stats.waiting_patients }}</div></div>
+      <i data-lucide="hourglass" class="text-warning"></i>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="saas-card p-3 d-flex justify-content-between align-items-center">
+      <div><small class="text-muted">Completed Consultations</small><div class="fs-4 fw-bold text-success">{{ stats.completed_consultations }}</div></div>
+      <i data-lucide="check-circle-2" class="text-success"></i>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="saas-card p-3 d-flex justify-content-between align-items-center">
+      <div><small class="text-muted">Cancelled Appointments</small><div class="fs-4 fw-bold text-danger">{{ stats.cancelled_appointments }}</div></div>
+      <i data-lucide="x-circle" class="text-danger"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Queue Monitor & Quick Actions -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><span class="live-dot me-2"></span>Today's Queue Monitor</h6>
+        <a href="{{ url_for('reports_page') }}" class="btn btn-sm btn-gradient">View Analytics</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-saas table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Department</th>
+              <th>Waiting</th>
+              <th>Active</th>
+              <th>Completed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in today_queues %}
+            <tr>
+              <td class="fw-semibold">{{ q.doctor_name }}</td>
+              <td class="small text-muted">{{ q.department_name }}</td>
+              <td><span class="badge text-bg-warning">{{ q.waiting or 0 }}</span></td>
+              <td><span class="badge text-bg-info">{{ q.active or 0 }}</span></td>
+              <td><span class="badge text-bg-success">{{ q.completed or 0 }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Departments Management -->
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Manage Departments</h6>
+      <form method="POST" action="{{ url_for('admin_add_department') }}" class="row g-2 mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="col-6">
+          <input type="text" name="name" class="form-control form-control-sm rounded-3" placeholder="Department Name" required />
+        </div>
+        <div class="col-3">
+          <input type="color" name="color" value="#2563EB" class="form-control form-control-sm form-control-color w-100" title="Accent Color" />
+        </div>
+        <div class="col-3">
+          <button type="submit" class="btn btn-sm btn-gradient w-100">Add</button>
+        </div>
+        <div class="col-12">
+          <input type="text" name="description" class="form-control form-control-sm rounded-3" placeholder="Short description" />
+        </div>
+      </form>
+      <div class="list-group list-group-flush">
+        {% for dept in departments %}
+        <div class="list-group-item bg-transparent px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="d-inline-block rounded-circle me-2" style="width:10px;height:10px;background:{{ dept.color }};"></span>
+            <strong class="small">{{ dept.name }}</strong>
+            <span class="badge text-bg-light ms-1">{{ dept.doctor_count }} docs</span>
+          </div>
+          <form method="POST" action="{{ url_for('admin_delete_department', dept_id=dept.id) }}" onsubmit="return confirm('Delete department?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">&times;</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Doctors Management -->
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">Manage Doctors</h6>
+    <button class="btn btn-sm btn-gradient" data-bs-toggle="modal" data-bs-target="#addDoctorModal">
+      <i data-lucide="plus" style="width:15px;height:15px;" class="me-1"></i> Add Doctor
+    </button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Specialization</th>
+          <th>Fee</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in doctors %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ doc.full_name }}</div>
+            <small class="text-muted">{{ doc.email }}</small>
+          </td>
+          <td>{{ doc.department_name }}</td>
+          <td class="small">{{ doc.specialization }}</td>
+          <td>₹{{ "%.0f"|format(doc.consultation_fee) }}</td>
+          <td>
+            {% if doc.is_active %}
+              <span class="badge text-bg-success">Active</span>
+            {% else %}
+              <span class="badge text-bg-secondary">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editDoc{{ doc.id }}">Edit</button>
+              <form method="POST" action="{{ url_for('admin_delete_doctor', doctor_id=doc.id) }}" onsubmit="return confirm('Remove or deactivate this doctor?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Edit Doctor Modal -->
+        <div class="modal fade" id="editDoc{{ doc.id }}" tabindex="-1">
+          <div class="modal-dialog">
+            <div class="modal-content rounded-4">
+              <form method="POST" action="{{ url_for('admin_edit_doctor', doctor_id=doc.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <div class="modal-header">
+                  <h5 class="modal-title fw-bold">Edit {{ doc.full_name }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold">Full Name</label>
+                    <input type="text" name="full_name" value="{{ doc.full_name }}" class="form-control" required />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Phone</label>
+                    <input type="text" name="phone" value="{{ doc.phone }}" class="form-control" required />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Department</label>
+                    <select name="department_id" class="form-select">
+                      {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if dept.id == doc.department_id %}selected{% endif %}>{{ dept.name }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold">Specialization</label>
+                    <input type="text" name="specialization" value="{{ doc.specialization }}" class="form-control" required />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Qualification</label>
+                    <input type="text" name="qualification" value="{{ doc.qualification }}" class="form-control" />
+                  </div>
+                  <div class="col-3">
+                    <label class="form-label small fw-semibold">Exp (Yrs)</label>
+                    <input type="number" name="experience_years" value="{{ doc.experience_years }}" class="form-control" />
+                  </div>
+                  <div class="col-3">
+                    <label class="form-label small fw-semibold">Fee (₹)</label>
+                    <input type="number" name="consultation_fee" value="{{ doc.consultation_fee }}" class="form-control" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Avg Consult (mins)</label>
+                    <input type="number" name="avg_consultation_minutes" value="{{ doc.avg_consultation_minutes }}" class="form-control" />
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold">Status</label>
+                    <select name="is_active" class="form-select">
+                      <option value="1" {% if doc.is_active %}selected{% endif %}>Active</option>
+                      <option value="0" {% if not doc.is_active %}selected{% endif %}>Inactive</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-gradient">Save Changes</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Registered Patients Search & Management -->
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h6 class="fw-bold mb-0">Registered Patients</h6>
+    <form method="GET" action="{{ url_for('admin_dashboard') }}" class="d-flex gap-2">
+      <input type="text" name="patient_q" value="{{ patient_search }}" class="form-control form-control-sm rounded-3" placeholder="Search name, email, phone..." />
+      <button type="submit" class="btn btn-sm btn-outline-primary">Search</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Age / Gender</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td class="fw-semibold">{{ p.full_name }}</td>
+          <td class="small">{{ p.email }}</td>
+          <td class="small">{{ p.phone }}</td>
+          <td class="small">{{ p.age }} / {{ p.gender }}</td>
+          <td>
+            <span class="badge text-bg-{{ 'success' if p.is_active else 'secondary' }}">{{ 'Active' if p.is_active else 'Disabled' }}</span>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('admin_toggle_patient', patient_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-sm btn-outline-secondary">
+                {{ 'Disable' if p.is_active else 'Enable' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Doctor Modal -->
+<div class="modal fade" id="addDoctorModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content rounded-4">
+      <form method="POST" action="{{ url_for('admin_add_doctor') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Add New Doctor</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Full Name *</label>
+            <input type="text" name="full_name" class="form-control" placeholder="Dr. Kavita Rao" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Email *</label>
+            <input type="email" name="email" class="form-control" placeholder="kavita@pulsecare.com" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Phone *</label>
+            <input type="text" name="phone" class="form-control" placeholder="+91 98765 00000" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Department *</label>
+            <select name="department_id" class="form-select" required>
+              {% for dept in departments %}
+                <option value="{{ dept.id }}">{{ dept.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Specialization *</label>
+            <input type="text" name="specialization" class="form-control" placeholder="e.g. Cardiologist" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Qualification</label>
+            <input type="text" name="qualification" value="MBBS, MD" class="form-control" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Experience (Yrs)</label>
+            <input type="number" name="experience_years" value="5" min="0" class="form-control" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Fee (₹)</label>
+            <input type="number" name="consultation_fee" value="600" min="0" class="form-control" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Avg Consult (mins)</label>
+            <input type="number" name="avg_consultation_minutes" value="15" min="5" max="120" class="form-control" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Initial Password *</label>
+            <input type="password" name="password" value="Doctor@123" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Bio</label>
+            <input type="text" name="bio" class="form-control" placeholder="Short profile bio" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-gradient">Create Doctor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

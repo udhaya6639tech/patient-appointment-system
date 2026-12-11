@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard — {{ app_name }}{% endblock %}
+{% block page_heading %}Patient Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="saas-card p-4 mb-4 bg-grad-primary text-white border-0">
+  <div class="row align-items-center g-3">
+    <div class="col-md-8">
+      <h4 class="fw-bold mb-1">Welcome back, {{ current_user.full_name }}!</h4>
+      <p class="mb-0 opacity-75">
+        {{ current_user.age }} yrs &bull; {{ current_user.gender }} &bull; {{ current_user.phone }} &bull; {{ current_user.email }}
+      </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+      <a href="{{ url_for('book_appointment') }}" class="btn btn-light fw-bold btn-rounded px-4">
+        <i data-lucide="calendar-plus" style="width:16px;height:16px;" class="me-1"></i> Book Appointment
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-primary">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small opacity-75">Total Appointments</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.total or 0 }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="calendar"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-cyan">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small opacity-75">Upcoming</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.upcoming or 0 }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="clock"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-teal">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small opacity-75">Completed</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.completed or 0 }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="check-circle-2"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card bg-grad-pink">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small opacity-75">Cancelled</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.cancelled or 0 }}</div>
+        </div>
+        <div class="stat-icon"><i data-lucide="x-circle"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Live Queue Tracker -->
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><span class="live-dot me-2"></span>Live Queue Tracker</h6>
+        <a href="{{ url_for('queue_view') }}" class="small fw-semibold text-primary">Full Board &rarr;</a>
+      </div>
+
+      {% if queue_info %}
+        <div class="token-display-box mb-3">
+          <div class="small text-uppercase opacity-75">Your Active Token</div>
+          <div class="display-5 fw-extrabold my-1">{{ queue_info.token_display }}</div>
+          <span class="badge rounded-pill bg-white text-primary px-3 py-1">{{ queue_info.status }}</span>
+        </div>
+        <div class="row g-2 text-center">
+          <div class="col-4">
+            <div class="p-2 rounded-3 border">
+              <div class="small text-muted">Now Serving</div>
+              <div class="fw-bold text-primary">{{ queue_info.current_serving_token }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 rounded-3 border">
+              <div class="small text-muted">Position</div>
+              <div class="fw-bold" style="color:#7C3AED;">
+                {% if queue_info.queue_position == 0 %}Your Turn!{% else %}#{{ queue_info.queue_position }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 rounded-3 border">
+              <div class="small text-muted">Est. Wait</div>
+              <div class="fw-bold text-success">{{ queue_info.estimated_wait_minutes }} min</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-top small text-muted">
+          <div><strong>Doctor:</strong> {{ queue_info.doctor_name }} ({{ queue_info.department_name }})</div>
+          <div><strong>Schedule:</strong> {{ queue_info.queue_date }} at {{ queue_info.time_slot }}</div>
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <i data-lucide="ticket" style="width:40px;height:40px;" class="mb-2 opacity-50"></i>
+          <p class="mb-2 fw-semibold">No Active Queue Token</p>
+          <p class="small mb-3">Book an appointment to receive a live queue token.</p>
+          <a href="{{ url_for('book_appointment') }}" class="btn btn-sm btn-gradient">Book Now</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i data-lucide="bell" style="width:18px;height:18px;" class="me-2 text-primary"></i>Recent Notifications</h6>
+        <a href="{{ url_for('notifications_page') }}" class="small fw-semibold text-primary">View All</a>
+      </div>
+      {% if notifications %}
+        <div class="list-group list-group-flush">
+          {% for n in notifications %}
+          <div class="list-group-item bg-transparent px-0 py-2 border-bottom">
+            <div class="d-flex justify-content-between">
+              <strong class="small {% if not n.is_read %}text-primary{% endif %}">{{ n.title }}</strong>
+              <small class="text-muted" style="font-size:0.72rem;">{{ n.created_at[:16] }}</small>
+            </div>
+            <div class="small text-muted">{{ n.message }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <p class="mb-0">No notifications yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Appointment History -->
+<div class="saas-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">Recent Appointment History</h6>
+    <a href="{{ url_for('appointments_list') }}" class="btn btn-sm btn-outline-primary btn-rounded">View All</a>
+  </div>
+  {% if recent_appointments %}
+  <div class="table-responsive">
+    <table class="table table-saas mb-0">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Doctor</th>
+          <th>Date &amp; Slot</th>
+          <th>Token</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in recent_appointments %}
+        <tr>
+          <td class="fw-semibold">{{ a.appointment_code }}</td>
+          <td>
+            <div class="fw-semibold">{{ a.doctor_name }}</div>
+            <small class="text-muted">{{ a.department_name }}</small>
+          </td>
+          <td>{{ a.appointment_date }} <span class="badge text-bg-light">{{ a.time_slot }}</span></td>
+          <td><span class="badge bg-primary bg-opacity-10 text-primary fw-bold">{{ a.token_display or '-' }}</span></td>
+          <td>
+            <span class="badge-status status-{{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span>
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('appointment_confirmation', appointment_id=a.id) }}" class="btn btn-sm btn-light border">Ticket</a>
+              {% if a.status == 'BOOKED' %}
+              <form method="POST" action="{{ url_for('cancel_appointment_route', appointment_id=a.id) }}" onsubmit="return confirm('Cancel this appointment?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">No appointments found.</div>
+  {% endif %}
+</div>
+{% endblock %}

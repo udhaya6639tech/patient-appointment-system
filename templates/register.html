@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% set public_layout = True %}
+{% block title %}Patient Registration — {{ app_name }}{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+      <div class="saas-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <span class="brand-badge mb-3"><i data-lucide="user-plus" style="width:20px;height:20px;"></i></span>
+          <h3 class="fw-bold mb-1">Create Patient Account</h3>
+          <p class="text-muted small">Register once to book appointments and track your live queue token</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Full Name *</label>
+              <input type="text" name="full_name" class="form-control rounded-3" placeholder="e.g. Riya Kapoor" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Email Address *</label>
+              <input type="email" name="email" class="form-control rounded-3" placeholder="riya@example.com" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Phone Number *</label>
+              <input type="tel" name="phone" class="form-control rounded-3" placeholder="+91 98765 43210" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold small">Age *</label>
+              <input type="number" name="age" min="1" max="130" class="form-control rounded-3" placeholder="28" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold small">Gender *</label>
+              <select name="gender" class="form-select rounded-3" required>
+                <option value="">Select</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Address</label>
+              <input type="text" name="address" class="form-control rounded-3" placeholder="Street, City, State" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Password * (min 6 chars)</label>
+              <input type="password" name="password" minlength="6" class="form-control rounded-3" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Confirm Password *</label>
+              <input type="password" name="confirm_password" minlength="6" class="form-control rounded-3" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gradient w-100 btn-lg mt-4">Create My Account</button>
+        </form>
+
+        <div class="text-center small text-muted mt-3">
+          Already registered? <a href="{{ url_for('login', role='patient') }}" class="fw-semibold text-primary">Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}My Profile — {{ app_name }}{% endblock %}
+{% block page_heading %}Account Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="saas-card p-4 p-md-5">
+      <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+        <div class="rounded-circle bg-grad-primary text-white d-flex align-items-center justify-content-center fw-bold fs-3" style="width:64px;height:64px;">
+          {{ user.full_name[0]|upper }}
+        </div>
+        <div>
+          <h4 class="fw-bold mb-0">{{ user.full_name }}</h4>
+          <span class="text-muted small">{{ user.email }} &bull; {{ current_role|capitalize }}</span>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Full Name</label>
+            <input type="text" name="full_name" value="{{ user.full_name }}" class="form-control rounded-3" required />
+          </div>
+          {% if current_role in ['patient', 'doctor'] %}
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Phone</label>
+            <input type="text" name="phone" value="{{ user.phone }}" class="form-control rounded-3" required />
+          </div>
+          {% endif %}
+
+          {% if current_role == 'patient' %}
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Age</label>
+            <input type="number" name="age" value="{{ user.age }}" min="1" max="130" class="form-control rounded-3" required />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Gender</label>
+            <select name="gender" class="form-select rounded-3">
+              {% for g in ['Male', 'Female', 'Other'] %}
+                <option value="{{ g }}" {% if user.gender == g %}selected{% endif %}>{{ g }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Address</label>
+            <input type="text" name="address" value="{{ user.address }}" class="form-control rounded-3" />
+          </div>
+          {% elif current_role == 'doctor' %}
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Professional Bio</label>
+            <textarea name="bio" rows="3" class="form-control rounded-3">{{ user.bio }}</textarea>
+          </div>
+          {% endif %}
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold">New Password (leave blank to keep current)</label>
+            <input type="password" name="new_password" minlength="6" class="form-control rounded-3" placeholder="••••••••" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-gradient mt-4 px-4">Save Profile Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

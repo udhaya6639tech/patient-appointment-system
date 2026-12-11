@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Analytics — {{ app_name }}{% endblock %}
+{% block page_heading %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Daily Appointments (Last 14 Days)</h6>
+      <div style="height:260px;"><canvas id="dailyChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Department-wise Appointments</h6>
+      <div style="height:260px;"><canvas id="deptChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Doctor-wise Appointment Volume</h6>
+      <div style="height:260px;"><canvas id="doctorChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Weekly &amp; Monthly Trends</h6>
+      <div style="height:260px;"><canvas id="weeklyChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Appointment Status Breakdown (Completed vs Cancelled)</h6>
+      <div style="height:260px;"><canvas id="statusChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Queue Performance Statistics</h6>
+      <div style="height:260px;"><canvas id="queueChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const reportData = {{ report_data | tojson }};
+
+  new Chart(document.getElementById("dailyChart"), {
+    type: "line",
+    data: {
+      labels: reportData.daily.labels,
+      datasets: [{
+        label: "Appointments",
+        data: reportData.daily.data,
+        borderColor: "#2563EB",
+        backgroundColor: "rgba(37, 99, 235, 0.14)",
+        fill: true,
+        tension: 0.35
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById("deptChart"), {
+    type: "doughnut",
+    data: {
+      labels: reportData.departments.labels,
+      datasets: [{
+        data: reportData.departments.data,
+        backgroundColor: reportData.departments.colors
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  new Chart(document.getElementById("doctorChart"), {
+    type: "bar",
+    data: {
+      labels: reportData.doctors.labels,
+      datasets: [{
+        label: "Appointments",
+        data: reportData.doctors.data,
+        backgroundColor: "#7C3AED",
+        borderRadius: 8
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+
+  new Chart(document.getElementById("weeklyChart"), {
+    type: "bar",
+    data: {
+      labels: reportData.weekly.labels.length ? reportData.weekly.labels : reportData.monthly.labels,
+      datasets: [{
+        label: "Weekly Appointments",
+        data: reportData.weekly.data.length ? reportData.weekly.data : reportData.monthly.data,
+        backgroundColor: "#06B6D4",
+        borderRadius: 8
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  const statusLabels = Object.keys(reportData.statuses);
+  const statusValues = Object.values(reportData.statuses);
+  new Chart(document.getElementById("statusChart"), {
+    type: "pie",
+    data: {
+      labels: statusLabels,
+      datasets: [{
+        data: statusValues,
+        backgroundColor: ["#2563EB", "#10B981", "#EC4899", "#7C3AED", "#F59E0B"]
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  const qp = reportData.queue_performance || {};
+  new Chart(document.getElementById("queueChart"), {
+    type: "bar",
+    data: {
+      labels: ["Waiting", "Called", "In Consultation", "Completed", "Skipped", "Cancelled"],
+      datasets: [{
+        label: "Tokens",
+        data: [qp.waiting || 0, qp.called || 0, qp.in_consultation || 0, qp.completed || 0, qp.skipped || 0, qp.cancelled || 0],
+        backgroundColor: ["#F59E0B", "#06B6D4", "#7C3AED", "#10B981", "#64748B", "#EC4899"],
+        borderRadius: 8
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  });
+</script>
+{% endblock %}
